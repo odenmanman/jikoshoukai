@@ -2,46 +2,285 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<title>自己紹介</title>
+<title>飛べゴリラ風ゲーム</title>
+
 <style>
 body{
-    font-family: sans-serif;
-    background-color: #f4f6f8;
-    text-align: center;
-    margin-top: 60px;
+margin:0;
+overflow:hidden;
+background:#87CEEB;
+font-family:sans-serif;
 }
 
-.box{
-    background: white;
-    width: 400px;
-    margin: auto;
-    padding: 30px;
-    border-radius: 10px;
-    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+#game{
+position:relative;
+width:100vw;
+height:100vh;
+overflow:hidden;
 }
 
-h1{
-    color: #333;
+#gorilla{
+position:absolute;
+bottom:80px;
+font-size:50px;
 }
 
-p{
-    font-size: 18px;
+.obstacle{
+position:absolute;
+font-size:40px;
+}
+
+.banana{
+position:absolute;
+font-size:35px;
+}
+
+#ui{
+position:absolute;
+top:10px;
+left:10px;
+color:white;
+font-size:22px;
+text-shadow:2px 2px 4px black;
+}
+
+#gameover{
+position:absolute;
+top:40%;
+width:100%;
+text-align:center;
+font-size:40px;
+color:white;
+display:none;
+text-shadow:2px 2px 6px black;
+}
+
+#buttons{
+position:absolute;
+bottom:10px;
+width:100%;
+display:flex;
+justify-content:space-between;
+}
+
+button{
+font-size:30px;
+padding:20px;
+opacity:0.7;
 }
 </style>
 </head>
 
 <body>
 
-<div class="box">
-<h1>自己紹介</h1>
+<div id="game">
 
-<p>こんにちは。</p>
-<p>私の名前は <strong>東出</strong> です。</p>
+<div id="gorilla">🦍</div>
 
-<p>趣味はテニスです。</p>
-<p>よろしくお願いします。</p>
+<div id="ui">
+Score: <span id="score">0</span><br>
+Level: <span id="level">1</span>
+</div>
+
+<div id="gameover">
+GAME OVER<br>
+タップでリスタート
+</div>
+
+<div id="buttons">
+<button id="left">◀</button>
+<button id="right">▶</button>
+</div>
 
 </div>
+
+<script>
+
+const gorilla=document.getElementById("gorilla")
+const game=document.getElementById("game")
+const scoreText=document.getElementById("score")
+const levelText=document.getElementById("level")
+const gameoverText=document.getElementById("gameover")
+
+let gX=window.innerWidth/2
+let velocity=0
+
+let left=false
+let right=false
+
+let obstacles=[]
+let bananas=[]
+
+let score=0
+let level=1
+let speed=3
+
+let frame=0
+let running=true
+
+gorilla.style.left=gX+"px"
+
+function spawnObstacle(){
+
+let count=4  // ←ここを変更
+
+for(let i=0;i<count;i++){
+
+let o=document.createElement("div")
+o.className="obstacle"
+o.innerHTML="🧱"
+
+let x=Math.random()*(window.innerWidth-40)
+
+o.style.left=x+"px"
+o.style.top="-40px"
+
+game.appendChild(o)
+
+obstacles.push({el:o,x:x,y:-40})
+
+}
+
+// 🍌 出現率アップ
+if(Math.random()<0.8){
+spawnBanana()
+}
+
+}
+
+function spawnBanana(){
+
+let b=document.createElement("div")
+b.className="banana"
+b.innerHTML="🍌"
+
+let x=Math.random()*(window.innerWidth-40)
+
+b.style.left=x+"px"
+b.style.top="-40px"
+
+game.appendChild(b)
+
+bananas.push({el:b,x:x,y:-40})
+
+}
+
+function update(){
+
+if(!running)return
+
+frame++
+
+score+=0.2
+
+scoreText.innerText=Math.floor(score)
+
+level=Math.floor(score/100)+1
+levelText.innerText=level
+
+speed=3+level*0.5
+
+// スムーズ移動
+if(left) velocity-=0.5
+if(right) velocity+=0.5
+
+velocity*=0.9
+
+gX+=velocity
+
+if(gX<0)gX=0
+if(gX>window.innerWidth-40)gX=window.innerWidth-40
+
+gorilla.style.left=gX+"px"
+
+if(frame%60==0){
+spawnObstacle()
+}
+
+for(let i=obstacles.length-1;i>=0;i--){
+
+let o=obstacles[i]
+
+o.y+=speed
+
+o.el.style.top=o.y+"px"
+
+if(o.y>window.innerHeight){
+o.el.remove()
+obstacles.splice(i,1)
+}
+
+if(
+Math.abs(o.x-gX)<40 &&
+o.y>window.innerHeight-140 &&
+o.y<window.innerHeight-80
+){
+gameOver()
+}
+
+}
+
+for(let i=bananas.length-1;i>=0;i--){
+
+let b=bananas[i]
+
+b.y+=speed
+
+b.el.style.top=b.y+"px"
+
+if(b.y>window.innerHeight){
+b.el.remove()
+bananas.splice(i,1)
+}
+
+if(
+Math.abs(b.x-gX)<40 &&
+b.y>window.innerHeight-140 &&
+b.y<window.innerHeight-80
+){
+
+score+=50
+
+b.el.remove()
+bananas.splice(i,1)
+
+}
+
+}
+
+requestAnimationFrame(update)
+
+}
+
+document.addEventListener("keydown",e=>{
+if(e.key=="ArrowLeft")left=true
+if(e.key=="ArrowRight")right=true
+})
+
+document.addEventListener("keyup",e=>{
+if(e.key=="ArrowLeft")left=false
+if(e.key=="ArrowRight")right=false
+})
+
+document.getElementById("left").ontouchstart=()=>left=true
+document.getElementById("right").ontouchstart=()=>right=true
+document.getElementById("left").ontouchend=()=>left=false
+document.getElementById("right").ontouchend=()=>right=false
+
+function gameOver(){
+running=false
+gameoverText.style.display="block"
+}
+
+game.onclick=()=>{
+if(!running){
+location.reload()
+}
+}
+
+update()
+
+</script>
 
 </body>
 </html>
